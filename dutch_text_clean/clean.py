@@ -19,6 +19,57 @@ def clean_dutch_cgn(text):
     text = collapse_multiple_eols(text)
     return text
 
+def clean_dutch_cgn_word(text):
+    '''Clean the label of one CGN word interval (e.g. an AWD word tier).
+    text:   interval text; usually one word, sometimes several tokens
+
+    Unlike clean_dutch_cgn, which cleans sentences, sentence punctuation
+    and ellipses are removed, clitics are not expanded and markers or
+    filled pauses are kept, so the label still names the interval.
+    Returns (label, codes): the lowercase label with tokens joined by a
+    space, and a tuple with the CGN star code of each token that had one
+    (e.g. '*v' for a foreign word), in token order.
+    '''
+    text = normalize_quotes_dashes(normalize_unicode(text))
+    labels, codes = [], []
+    for token in text.split():
+        label, code = clean_cgn_word_token(token)
+        if label: labels.append(label)
+        if code: codes.append(code)
+    return ' '.join(labels), tuple(codes)
+
+
+def clean_cgn_word_token(token, star_list=None):
+    '''Return (label, code) for one token; code is its star code or None.
+    '''
+    if star_list is None: star_list = cgn_utils.star_list
+    token = token.rstrip(word_final_punctuation)
+    code = None
+    if len(token) > 2 and token[-2:] in star_list:
+        token, code = token[:-2], token[-2:]
+        token = token.rstrip(word_final_punctuation)
+    token = keep_allowed_chars(token, allowed=set(["'", '-']))
+    return lowercase(token), code
+
+
+def is_non_lexical(label):
+    '''Whether a cleaned word label holds only CGN markers or filled pauses
+    (ggg, xxx, uh, uhm, mmm, mm-hu, ...).
+    '''
+    tokens = label.split()
+    return bool(tokens) and all(t in cgn_utils.remove_words for t in tokens)
+
+
+def is_partial(label):
+    '''Whether a cleaned word label is part of a split compound, marked by a
+    leading or trailing dash (e.g. mond- in mond- en klauwzeer).
+    '''
+    return any(t.startswith('-') or t.endswith('-') for t in label.split())
+
+
+word_final_punctuation = '.,;:!?'
+
+
 def remove_unwanted_tokens(tokens, remove_words):
     '''Remove unwanted tokens from a list of tokens.
     '''
