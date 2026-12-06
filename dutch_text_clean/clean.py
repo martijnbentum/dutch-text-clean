@@ -19,27 +19,31 @@ def clean_dutch_cgn(text):
     text = collapse_multiple_eols(text)
     return text
 
-def clean_dutch_cgn_word(text):
+def clean_dutch_cgn_word(text, keep_case=False, keep_codes=False):
     '''Clean the label of one CGN word interval (e.g. an AWD word tier).
-    text:   interval text; usually one word, sometimes several tokens
+    text:        interval text; usually one word, sometimes several tokens
+    keep_case:   keep capitals (CGN capitalises names, not sentence
+                 starts); markers and filled pauses are still lowercased
+    keep_codes:  leave each token's star code on its label (tomorrow*v)
 
     Unlike clean_dutch_cgn, which cleans sentences, sentence punctuation
     and ellipses are removed, clitics are not expanded and markers or
     filled pauses are kept, so the label still names the interval.
-    Returns (label, codes): the lowercase label with tokens joined by a
-    space, and a tuple with the CGN star code of each token that had one
-    (e.g. '*v' for a foreign word), in token order.
+    Returns (label, codes): the label with tokens joined by a space
+    (lowercase unless keep_case), and a tuple with the CGN star code of
+    each token that had one (e.g. '*v' for a foreign word), in token order.
     '''
     text = normalize_quotes_dashes(normalize_unicode(text))
     labels, codes = [], []
     for token in text.split():
-        label, code = clean_cgn_word_token(token)
+        label, code = clean_cgn_word_token(token, keep_case=keep_case)
+        if label and code and keep_codes: label += code
         if label: labels.append(label)
         if code: codes.append(code)
     return ' '.join(labels), tuple(codes)
 
 
-def clean_cgn_word_token(token, star_list=None):
+def clean_cgn_word_token(token, star_list=None, keep_case=False):
     '''Return (label, code) for one token; code is its star code or None.
     '''
     if star_list is None: star_list = cgn_utils.star_list
@@ -49,14 +53,17 @@ def clean_cgn_word_token(token, star_list=None):
         token, code = token[:-2], token[-2:]
         token = token.rstrip(word_final_punctuation)
     token = keep_allowed_chars(token, allowed=set(["'", '-']))
+    if keep_case and token.lower() not in cgn_utils.remove_words:
+        return token, code
     return lowercase(token), code
 
 
 def is_non_lexical(label):
     '''Whether a cleaned word label holds only CGN markers or filled pauses
-    (ggg, xxx, uh, uhm, mmm, mm-hu, ...).
+    (ggg, xxx, uh, uhm, mmm, mm-hu, ...), with or without a star code.
     '''
-    tokens = label.split()
+    tokens = [t[:-2] if t[-2:] in cgn_utils.star_list else t
+        for t in label.split()]
     return bool(tokens) and all(t in cgn_utils.remove_words for t in tokens)
 
 

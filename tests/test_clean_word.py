@@ -42,9 +42,10 @@ def test_empty_after_cleaning():
 
 
 def test_non_lexical():
-    for label in ('xxx', 'ggg', 'uh', 'uhm', 'mmm', 'mm-hu', 'ggg xxx'):
+    for label in ('xxx', 'ggg', 'uh', 'uhm', 'mmm', 'mm-hu', 'ggg xxx',
+        'uh*x'):
         assert clean.is_non_lexical(label)
-    for label in ('ja', 'oh', 'ja uh', ''):
+    for label in ('ja', 'oh', 'ja uh', '', 'd*a'):
         assert not clean.is_non_lexical(label)
 
 
@@ -53,3 +54,20 @@ def test_partial():
     assert clean.is_partial('-zeer')
     assert not clean.is_partial('g8-top')
     assert not clean.is_partial('mm-hu')
+
+
+def test_keep_case_keeps_names_but_lowercases_markers():
+    word = clean.clean_dutch_cgn_word
+    assert word('Amsterdam.', keep_case=True) == ('Amsterdam', ())
+    assert word('Xxx.', keep_case=True) == ('xxx', ())
+    assert word('Uhm...', keep_case=True) == ('uhm', ())
+    assert word('aan.', keep_case=True) == ('aan', ())
+
+
+def test_keep_codes_leaves_the_star_code_on_the_label():
+    word = clean.clean_dutch_cgn_word
+    assert word('d*a...', keep_codes=True) == ('d*a', ('*a',))
+    assert word('You*v', keep_case=True, keep_codes=True) == (
+        'You*v', ('*v',))
+    assert word('ja uh*x nee.', keep_codes=True) == ('ja uh*x nee', ('*x',))
+    assert word('aan.', keep_codes=True) == ('aan', ())
