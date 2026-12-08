@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "dutch-text-clean"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = []
 description = "Minimal Dutch text cleaning utilities with CGN conventions"
 readme = "README.md"
